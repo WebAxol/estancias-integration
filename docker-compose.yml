@@ -7,9 +7,9 @@ services:
     restart: unless-stopped
     # env_file is read straight from .env, so variables exported in the host shell cannot override it
     env_file: .env
-    expose:
-      # Solo accesible dentro de la red de Docker (API y postgres-exporter); no se publica en el host
-      - "5432"
+    ports:
+      # Expuesto en localhost para herramientas de desarrollo y administración
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       # Run once on first init of an empty data volume, in ascending filename order
