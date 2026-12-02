@@ -17,6 +17,7 @@
 #   - 6 subsidiaries with 3-5 rooms each
 #   - 15-20 employees per subsidiary (1 Manager, 1 Coordinator per room, rest are Employees)
 #   - 2 schedules (Morning and Afternoon, Monday to Friday)
+#   - 6 capacitations (training courses) per subsidiary
 #   - All users share the password: Password123!
 #
 # The script is idempotent - safe to run multiple times. Existing data is not duplicated.
@@ -94,6 +95,7 @@ if docker compose -f "$COMPOSE_FILE" exec -T db psql -U estancias_user -d estanc
     echo -e "  ${GREEN}•${NC} 3-5 Rooms per subsidiary"
     echo -e "  ${GREEN}•${NC} 15-20 Employees per subsidiary"
     echo -e "  ${GREEN}•${NC} 2 Schedules (Morning: 7am-2pm, Afternoon: 2pm-9pm)"
+    echo -e "  ${GREEN}•${NC} 6 Capacitations per subsidiary"
     echo ""
     echo -e "${YELLOW}Default credentials for all seeded users:${NC}"
     echo -e "  ${BLUE}Password:${NC} Password123!"
