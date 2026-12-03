@@ -68,39 +68,31 @@ def world(clean_pg):
     return ids
 
 
-def test_day_sheet_groups_rooms_employees_entries_and_coverage(world):
-    sheets = world["query"].day_sheet(Scope(subsidiary_id=None), DAY)
-    assert [s.room.name for s in sheets] == ["R1", "R2", "R3"]
-    r1, r2, r3 = sheets
-    assert r1.work_date == DAY and r1.room.required_personal == 2
-    assert [row.employee.employee.id for row in r1.employees] == [
-        world["e1"], world["e2"], world["e3"]
+def test_day_sheet_lists_active_employees_flat_with_entries(world):
+    rows = world["query"].day_sheet(Scope(subsidiary_id=None), DAY)
+    assert [r.employee.employee.id for r in rows] == [
+        world["e1"], world["e2"], world["e3"], world["e4"]
     ]
-    assert r1.employees[0].employee.role_name is not None
-    assert [a.status for a in r1.employees[0].attendances] == [S.ON_TIME, S.EXITED]
-    assert [a.status for a in r1.employees[1].attendances] == [S.ABSENT]
-    assert r1.employees[2].attendances == ()
-    c = r1.coverage
-    assert (c.required, c.assigned, c.absent, c.present) == (2, 3, 1, 1)
-    assert c.available == 2 and not c.below_minimum
-    assert r2.employees == () and r2.coverage.assigned == 0
-    assert (r3.coverage.assigned, r3.coverage.present) == (1, 0)
+    assert rows[0].employee.role_name is not None
+    assert [a.status for a in rows[0].attendances] == [S.ON_TIME, S.EXITED]
+    assert [a.status for a in rows[1].attendances] == [S.ABSENT]
+    assert rows[2].attendances == ()
 
 
 def test_day_sheet_honours_site_and_room_scope(world):
     query = world["query"]
-    assert [s.room.name for s in query.day_sheet(Scope(world["b"]), DAY)] == ["R3"]
+    ids = lambda rows: [r.employee.employee.id for r in rows]
+    assert ids(query.day_sheet(Scope(world["b"]), DAY)) == [world["e4"]]
     only = query.day_sheet(Scope(world["a"], room_id=world["r1"]), DAY)
-    assert [s.room.name for s in only] == ["R1"]
+    assert ids(only) == [world["e1"], world["e2"], world["e3"]]
     assert query.day_sheet(Scope(world["b"], room_id=world["r1"]), DAY) == []
 
 
 def test_day_sheet_defaults_to_today_in_the_site_zone(world, clean_pg):
     today = datetime.now(ZoneInfo("America/Mexico_City")).date()
     world["repo"].save_all([_entry(world["e3"], S.ON_TIME, day=today)])
-    sheet = world["query"].day_sheet(Scope(world["a"], room_id=world["r1"]), None)[0]
-    assert sheet.work_date == today
-    assert [a.status for a in sheet.employees[2].attendances] == [S.ON_TIME]
+    rows = world["query"].day_sheet(Scope(world["a"], room_id=world["r1"]), None)
+    assert [a.status for a in rows[2].attendances] == [S.ON_TIME]
 
 
 def test_coverage_gives_one_row_per_site_with_all_its_rooms(world):
