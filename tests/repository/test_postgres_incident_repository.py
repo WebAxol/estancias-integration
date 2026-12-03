@@ -163,6 +163,8 @@ def test_query_returns_names_and_all_employees(pg_pool, world):
     assert view.incident == saved
     assert view.incident_type_name == "Safety"
     assert view.registered_by_name == "Coord A"
+    assert [e.employee.id for e in view.employees] == [world["e2"], world["e1"]]
+    assert all(e.employee.name and e.personnel_type_name for e in view.employees)
 
 
 def test_query_date_filter_uses_the_site_time_zone(pg_pool, world):
