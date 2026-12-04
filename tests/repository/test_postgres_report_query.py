@@ -180,3 +180,28 @@ def test_streams_more_rows_than_one_chunk_and_releases_connection(pg_pool, world
         iterator = query.attendance(ALL, date(2000, 1, 1), date(2010, 1, 1))
         next(iterator)
         iterator.close()
+
+
+def test_daily_counts_only_days_with_data(pg_pool, world):
+    rows = PostgresReportQuery(pg_pool).daily_counts(ALL, JAN, MAR)
+    assert [(r.work_date, r.present, r.absences, r.additions, r.departures) for r in rows] == [
+        (date(2024, 1, 10), 0, 0, 1, 0),
+        (date(2024, 1, 15), 0, 1, 0, 0),
+        (date(2024, 1, 16), 0, 1, 0, 0),
+        (date(2024, 1, 17), 1, 0, 0, 0),
+        (date(2024, 2, 1), 0, 1, 0, 0),
+        (date(2024, 2, 5), 0, 0, 1, 0),
+        (date(2024, 2, 10), 0, 0, 0, 1),
+        (date(2024, 2, 20), 0, 1, 0, 0),
+    ]
+
+
+def test_daily_counts_respects_site_and_range(pg_pool, world):
+    query = PostgresReportQuery(pg_pool)
+    site_b = query.daily_counts(Scope(subsidiary_id=world["b"]), JAN, MAR)
+    assert [(r.work_date, r.absences, r.additions) for r in site_b] == [
+        (date(2024, 2, 5), 0, 1),
+        (date(2024, 2, 20), 1, 0),
+    ]
+    narrow = query.daily_counts(ALL, date(2024, 2, 1), date(2024, 2, 5))
+    assert [r.work_date for r in narrow] == [date(2024, 2, 1), date(2024, 2, 5)]
