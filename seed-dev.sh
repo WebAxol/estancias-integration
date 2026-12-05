@@ -2,8 +2,10 @@
 #
 # seed-dev.sh - Apply development seed data to the estancias database
 #
-# This script applies the dev-seed.sql file to populate the database with
-# test data for development purposes. NEVER run this in production.
+# This script applies dev-seed.sql and then attendance-seed.sql (attendance
+# history, which depends on the employees created by dev-seed.sql) to populate
+# the database with test data for development purposes. NEVER run this in
+# production.
 #
 # Usage:
 #   ./seed-dev.sh
@@ -18,6 +20,7 @@
 #   - 15-20 employees per subsidiary (1 Manager, 1 Coordinator per room, rest are Employees)
 #   - 2 schedules (Morning and Afternoon, Monday to Friday)
 #   - 6 capacitations (training courses) per subsidiary
+#   - Three months of attendance history for Employees, Coordinators and Managers
 #   - All users share the password: Password123!
 #
 # The script is idempotent - safe to run multiple times. Existing data is not duplicated.
@@ -26,6 +29,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SEED_FILE="${SCRIPT_DIR}/db/seeds/dev-seed.sql"
+ATTENDANCE_SEED_FILE="${SCRIPT_DIR}/db/seeds/attendance-seed.sql"
 COMPOSE_FILE="${SCRIPT_DIR}/docker-compose.yml"
 
 # Colors for output
@@ -44,6 +48,11 @@ fi
 # Check if the seed file exists
 if [[ ! -f "$SEED_FILE" ]]; then
     echo -e "${RED}Error: Seed file not found at ${SEED_FILE}${NC}"
+    exit 1
+fi
+
+if [[ ! -f "$ATTENDANCE_SEED_FILE" ]]; then
+    echo -e "${RED}Error: Seed file not found at ${ATTENDANCE_SEED_FILE}${NC}"
     exit 1
 fi
 
@@ -81,9 +90,12 @@ echo ""
 # Apply the seed data
 echo -e "${YELLOW}Applying development seed data...${NC}"
 echo -e "${BLUE}  File: ${SEED_FILE}${NC}"
+echo -e "${BLUE}  File: ${ATTENDANCE_SEED_FILE}${NC}"
 echo ""
 
-if docker compose -f "$COMPOSE_FILE" exec -T db psql -U estancias_user -d estancias < "$SEED_FILE"; then
+# attendance-seed.sql must run after dev-seed.sql: it needs the seeded employees.
+if docker compose -f "$COMPOSE_FILE" exec -T db psql -U estancias_user -d estancias < "$SEED_FILE" \
+    && docker compose -f "$COMPOSE_FILE" exec -T db psql -v ON_ERROR_STOP=1 -U estancias_user -d estancias < "$ATTENDANCE_SEED_FILE"; then
     echo ""
     echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
     echo -e "${GREEN}║            Seed data applied successfully!                 ║${NC}"
@@ -96,6 +108,7 @@ if docker compose -f "$COMPOSE_FILE" exec -T db psql -U estancias_user -d estanc
     echo -e "  ${GREEN}•${NC} 15-20 Employees per subsidiary"
     echo -e "  ${GREEN}•${NC} 2 Schedules (Morning: 7am-2pm, Afternoon: 2pm-9pm)"
     echo -e "  ${GREEN}•${NC} 6 Capacitations per subsidiary"
+    echo -e "  ${GREEN}•${NC} Attendance history (2026-09-02 to 2026-12-02)"
     echo ""
     echo -e "${YELLOW}Default credentials for all seeded users:${NC}"
     echo -e "  ${BLUE}Password:${NC} Password123!"

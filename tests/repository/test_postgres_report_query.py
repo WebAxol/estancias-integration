@@ -142,11 +142,11 @@ def test_personnel_changes_include_transfer_for_both_sites(pg_pool, world):
     query = PostgresReportQuery(pg_pool)
     everyone = [(r.change_type, r.employee_name) for r in query.personnel_changes(ALL, JAN, MAR)]
     assert everyone == [
-        ("HIRED", "Bob"), ("HIRED", "Dee"), ("TERMINATED", "Bob"), ("TRANSFERRED", "Cy"),
+        ("HIRED", "Bob"), ("HIRED", "Dee"), ("EXEMPLEADO", "Bob"), ("TRANSFERRED", "Cy"),
     ]
     site_a = list(query.personnel_changes(Scope(subsidiary_id=world["a"]), JAN, MAR))
     assert [(r.change_type, r.employee_name) for r in site_a] == [
-        ("HIRED", "Bob"), ("TERMINATED", "Bob"), ("TRANSFERRED", "Cy"),
+        ("HIRED", "Bob"), ("EXEMPLEADO", "Bob"), ("TRANSFERRED", "Cy"),
     ]
     transfer = site_a[2]
     assert (transfer.from_subsidiary_name, transfer.to_subsidiary_name) == ("Site A", "Site B")

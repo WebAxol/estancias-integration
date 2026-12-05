@@ -262,7 +262,7 @@ def test_writes_record_actor_in_employee_change(repo, clean_pg):
     repo.update(hired.terminate(date.today(), "left"), admin.id)
     assert _changes(clean_pg, admin.id) == [("HIRED", None)]
     assert _changes(clean_pg, hired.id) == [
-        ("HIRED", admin.id), ("TRANSFERRED", admin.id), ("TERMINATED", admin.id),
+        ("HIRED", admin.id), ("TRANSFERRED", admin.id), ("EXEMPLEADO", admin.id),
     ]
 
 
